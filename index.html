@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Super Trunfo Olimpo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Georgia,serif;color:#f3e9c6;text-align:center;background:radial-gradient(circle at 50% 0,#3b2a73 0,#150f2b 60%) fixed}
+h1{margin:14px 0 2px;color:#e8c766;letter-spacing:2px}
+.bar{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;margin:6px;font-size:14px}
+select,button{font:inherit;border-radius:8px;border:1px solid #e8c766;padding:8px 14px;background:#2b2150;color:#f3e9c6;cursor:pointer}
+button.main{background:#e8c766;color:#241b45;font-weight:bold}
+#info{margin:8px;min-height:30px;font-size:18px}
+#board{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;padding:10px;perspective:900px}
+.label{font-size:13px;letter-spacing:1px;opacity:.8;margin-bottom:4px}
+.card{width:270px;height:430px;border-radius:14px;background:#f1ebe0;color:#222;padding:12px 12px 10px;position:relative;text-align:left;box-shadow:0 8px 22px #000b;font-family:Impact,'Arial Narrow',sans-serif;transition:box-shadow .3s}
+.head{display:flex;gap:8px;align-items:center}
+.code{background:linear-gradient(#fff,#bbb);border:2px solid #777;border-radius:8px;padding:2px 8px;font-size:24px}
+.name{flex:1;background:linear-gradient(#f4f8fb,#b9cad6);border-radius:16px;padding:5px 12px;font-size:17px;text-align:center;border:1px solid #9ab}
+.art{position:relative;margin:10px 0 6px;height:155px;border-radius:18px 28px 22px 30px;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:76px;background:radial-gradient(circle,var(--c1),var(--c2))}
+.art img{width:100%;height:100%;object-fit:cover}
+.sci{position:absolute;left:10px;bottom:4px;font:italic 11px Georgia;color:#fff;text-shadow:0 0 3px #000}
+.logo{position:absolute;left:-6px;top:56px;transform:rotate(-8deg);background:#fff;border:2px solid #0a3d91;color:#0a3d91;font-size:13px;padding:1px 8px;box-shadow:0 2px 4px #0006;z-index:2}
+.attr{position:relative;display:flex;justify-content:space-between;align-items:center;padding:6px 12px;margin:4px 0;border-radius:14px;font-size:14px;border:1px solid #9cc;background:linear-gradient(#fff,#cfe9e6)}
+.attr:nth-child(even){background:linear-gradient(#e3f3f0,#a9d5cf)}
+.attr b{font-size:16px}
+.card.on .attr{cursor:pointer}.card.on .attr:hover{outline:2px solid #e8a400}
+.attr.sel{outline:3px solid #e8a400}
+.super{background:linear-gradient(#fff3c4,#e2b94a)}
+.win{box-shadow:0 0 28px 6px #5f5}.lose{box-shadow:0 0 28px 6px #f55;filter:saturate(.7)}
+.back{width:270px;height:430px;border-radius:14px;border:3px solid #e8c766;display:flex;align-items:center;justify-content:center;font-size:80px;background:repeating-linear-gradient(45deg,#2b2150 0 12px,#1d1638 12px 24px)}
+.flip{animation:flip .6s}@keyframes flip{from{transform:rotateY(90deg)}to{transform:none}}
+#rules{max-width:600px;margin:14px auto;font-size:13px;opacity:.8}
+</style></head><body>
+<h1>⚡ SUPER TRUNFO OLIMPO ⚡</h1>
+<div class="bar">Dificuldade:
+<select id="dif"><option value="0">Mortal (fácil)</option><option value="1" selected>Herói (médio)</option><option value="2">Oráculo (difícil)</option></select>
+<button onclick="start()">Novo jogo</button></div>
+<div id="score" class="bar"></div><div id="info"></div>
+<div id="board"></div>
+<div class="bar"><button id="btn" class="main" style="display:none"></button></div>
+<div id="rules">Na sua vez, clique em um atributo; o maior valor leva as duas cartas. Empate: as cartas ficam na mesa. <b>Caos</b> vence tudo, exceto o grupo A. O Oráculo deduz suas cartas possíveis a partir do que já foi jogado.</div>
+<script>
+const D=`1A|Zeus|⚡|98|80|85|100|95|Rei do Olimpo, governa o céu e lança raios.
+2A|Poseidon|🔱|92|65|80|90|70|Senhor dos mares, sacode a terra com seu tridente.
+3A|Hades|💀|85|88|75|82|60|Soberano do mundo dos mortos.
+4A|Hera|👑|70|90|72|85|65|Rainha dos deuses e protetora do casamento.
+1B|Atena|🦉|80|98|90|92|80|Deusa da sabedoria e da guerra estratégica.
+2B|Ares|⚔️|90|40|95|70|55|Deus da guerra, vive para a batalha.
+3B|Ártemis|🏹|78|75|88|80|62|Caçadora da Lua, protege a natureza selvagem.
+4B|Apolo|☀️|82|85|78|91|78|Deus da luz, da música e da profecia.
+1C|Afrodite|💘|60|88|50|95|72|Deusa do amor, nascida da espuma do mar.
+2C|Hermes|👟|55|96|70|78|68|Mensageiro veloz, guia dos viajantes.
+3C|Hefesto|🔨|72|92|60|65|45|Ferreiro divino, forja as armas dos deuses.
+4C|Deméter|🌾|68|70|55|72|50|Deusa da colheita, faz a terra florescer.
+1D|Cronos|⏳|94|70|80|76|58|Titã do tempo, devorou os próprios filhos.
+2D|Atlas|🌍|88|35|76|60|30|Titã que sustenta o céu nos ombros.
+3D|Prometeu|🔥|62|97|92|89|66|Roubou o fogo dos deuses para os humanos.
+4D|Caos (Super Trunfo)|🌌|100|100|100|100|100|O vazio primordial de onde tudo surgiu.
+1E|Héracles|🦁|86|50|98|98|99|Herói dos doze trabalhos.
+2E|Aquiles|🛡️|80|55|96|94|76|Maior guerreiro de Troia, vulnerável no calcanhar.
+3E|Perseu|🪞|70|84|90|80|64|Venceu a Medusa usando um escudo como espelho.
+4E|Odisseu|🐎|52|100|85|93|90|Criou o cavalo de Troia.
+1F|Hidra de Lerna|🐍|74|30|60|66|35|Serpente de cabeças que renasciam.
+2F|Minotauro|🐂|76|28|70|68|40|Homem com cabeça de touro, preso no labirinto.
+3F|Medusa|🗿|66|72|58|85|52|Seu olhar transformava em pedra.
+4F|Cérbero|🐕|71|32|82|74|38|Cão de três cabeças do submundo.
+1G|Jano (Roma)|🚪|58|90|60|60|28|Deus romano de duas faces.
+2G|Eneias (Roma)|⛵|64|74|86|77|54|Fugiu de Troia e abriu caminho para Roma.
+3G|Rômulo (Roma)|🐺|66|70|88|79|60|Fundador lendário de Roma.
+4G|Fortuna (Roma)|🎲|50|95|45|81|25|Deusa romana da sorte.
+1H|Pégaso|🪽|62|45|72|82|48|Cavalo alado nascido do sangue da Medusa.
+2H|Esfinge|🦅|54|99|64|76|56|Propunha enigmas e devorava quem errasse.
+3H|Polifemo|👁️|80|22|66|55|42|Ciclope enganado por Odisseu.
+4H|Sereias|🧜|40|86|35|70|46|Cantoras que atraíam marinheiros.`.split('\n').map(l=>{const p=l.split('|');return{id:p[0],n:p[1],e:p[2],v:[+p[3],+p[4],+p[5],+p[6],+p[7]],t:p[8]}});
+const A=['Poder','Astúcia','Coragem','Fama','Lendas famosas'];
+const G={A:['#f5d66b','#b8860b','Olimpo'],B:['#ff6b6b','#8b1a1a','Divino'],C:['#ff9ad5','#8b2f6b','Divino'],D:['#b388ff','#3d1f7a','Titã'],
+E:['#6fe08a','#1c6b36','Herói'],F:['#ffa24d','#7a3a0a','Monstro'],G:['#6fb7ff','#1b4a8b','Roma'],H:['#5ee6d6','#116b64','Criatura']};
+let me,cpu,pot,turn,busy,seen;
+const $=id=>document.getElementById(id);
+const caos=c=>c.n.startsWith('Caos');
+function beats(a,b,i){if(caos(a))return b.id.endsWith('A')?-1:1;if(caos(b))return a.id.endsWith('A')?1:-1;return Math.sign(a.v[i]-b.v[i])}
+function start(){const d=[...D].sort(()=>Math.random()-.5);me=d.slice(0,16);cpu=d.slice(16);pot=[];turn='me';next()}
+function cardHTML(c,cls,sel,res){const g=G[c.id[1]],on=cls==='mine'&&!busy&&turn==='me';
+return `<div class="card ${cls} ${res||''} ${on?'on':''} ${caos(c)?'super':''}" style="--c1:${g[0]};--c2:${g[1]}">
+<div class="head"><div class="code">${c.id}</div><div class="name">${c.n.replace(' (Super Trunfo)','')}</div></div>
+<div class="art"><div class="logo">SUPER TRUNFO</div><img src="img/${c.id}.png" alt="" onerror="this.replaceWith(document.createTextNode('${c.e}'))"><span class="sci">${g[2]}</span></div>`+
+c.v.map((x,i)=>`<div class="attr ${sel===i?'sel':''}" ${on?`onclick="play(${i})"`:''}><span>${A[i]}</span><b>${x}</b></div>`).join('')+`</div>`}
+function back(){return `<div class="back">🏛️</div>`}
+function head(){$('score').innerHTML=`<span>🧑 Você: ${me.length}</span><span>🤖 Computador: ${cpu.length}</span><span>🪙 Mesa: ${pot.length}</span>`}
+function render(show,s,r1,r2){head();
+$('board').innerHTML=`<div class="slot"><div class="label">VOCÊ</div>${cardHTML(me[0],'mine',s,r1)}</div><div class="slot"><div class="label">COMPUTADOR</div>${show?cardHTML(cpu[0],'flip',s,r2):back()}</div>`}
+function pick(){const c=cpu[0],lvl=+$('dif').value;
+if(lvl===0)return Math.floor(Math.random()*5);
+let pool=D.filter(x=>x!==c);
+if(lvl===2){const mine=new Set(cpu.map(x=>x.id)),tab=new Set(pot.map(x=>x.id));pool=D.filter(x=>!mine.has(x.id)&&!tab.has(x.id));if(!pool.length)pool=D.filter(x=>x!==c)}
+let best=0,bs=-1;for(let i=0;i<5;i++){let w=0;pool.forEach(o=>{const r=beats(c,o,i);w+=r>0?1:r===0?.5:0});
+w=w/pool.length+(lvl===1?Math.random()*.25:0);if(w>bs){bs=w;best=i}}return best}
+function next(){if(!me.length||!cpu.length){$('board').innerHTML='';$('info').textContent=me.length?'🏆 Você venceu! Os deuses o saúdam.':'💀 Você perdeu. Tente de novo!';$('btn').style.display='none';head();return}
+busy=false;$('btn').style.display='none';render(false);
+if(turn==='me')$('info').textContent='Sua vez: escolha um atributo.';
+else{$('info').textContent='O computador está escolhendo...';busy=true;setTimeout(()=>play(pick()),1300)}}
+function play(i){if(busy&&turn==='me')return;busy=true;const a=me[0],b=cpu[0],r=beats(a,b,i);
+render(true,i,r>0?'win':r<0?'lose':'',r<0?'win':r>0?'lose':'');
+const m=me.shift(),c=cpu.shift();pot.push(m,c);let msg;
+if(r>0){me.push(...pot);pot=[];turn='me';msg=`✅ Você venceu com ${A[i]} (${a.v[i]} x ${b.v[i]})!`}
+else if(r<0){cpu.push(...pot);pot=[];turn='cpu';msg=`❌ O computador venceu com ${A[i]} (${a.v[i]} x ${b.v[i]}).`}
+else msg='🤝 Empate! As cartas ficam na mesa.';
+$('info').textContent=msg;head();$('btn').textContent='Próxima rodada ▶';$('btn').style.display='inline-block';$('btn').onclick=next}
+start();
+</script></body></html>
